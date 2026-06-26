@@ -1,0 +1,6 @@
+{
+  "name": "Overwatch Hub",
+  "description": "Portal informativo de Overwatch con un diseño inspirado en Sejda, enfocado en héroes, estadísticas y guías.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

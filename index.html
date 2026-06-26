@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+    <script>
+      // Prevent and silence benign development-only Vite HMR WebSocket connection errors
+      (function() {
+        if (typeof window === 'undefined') return;
+
+        const isHmrError = (msg) => {
+          if (!msg) return false;
+          const str = String(msg).toLowerCase();
+          return (
+            str.includes('websocket') ||
+            str.includes('closed without opened') ||
+            str.includes('vite') ||
+            str.includes('hmr') ||
+            str.includes('connection failed')
+          );
+        };
+
+        // 1. Intercept uncaught errors and unhandled promise rejections early in the capture phase
+        window.addEventListener('error', function(e) {
+          const msg = e.message || (e.error && e.error.message) || '';
+          if (isHmrError(msg)) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function(e) {
+          const reason = e.reason;
+          const msg = reason ? (reason.message || String(reason)) : '';
+          if (isHmrError(msg)) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+
+        // 2. Wrap the global WebSocket object to catch errors and close states gracefully
+        const OriginalWebSocket = window.WebSocket;
+        if (OriginalWebSocket) {
+          const PatchedWebSocket = function(url, protocols) {
+            try {
+              const ws = new OriginalWebSocket(url, protocols);
+              ws.addEventListener('error', function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+              });
+              return ws;
+            } catch (e) {
+              return {
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                close: () => {},
+                send: () => {},
+                readyState: 3 // CLOSED
+              };
+            }
+          };
+          PatchedWebSocket.prototype = OriginalWebSocket.prototype;
+          for (const key in OriginalWebSocket) {
+            if (Object.prototype.hasOwnProperty.call(OriginalWebSocket, key)) {
+              try {
+                PatchedWebSocket[key] = OriginalWebSocket[key];
+              } catch (err) {}
+            }
+          }
+          window.WebSocket = PatchedWebSocket;
+        }
+
+        // 3. Prevent HMR console error spam
+        const originalConsoleError = console.error;
+        console.error = function(...args) {
+          const msg = args.map(arg => String(arg)).join(' ');
+          if (isHmrError(msg)) {
+            return;
+          }
+          originalConsoleError.apply(console, args);
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
